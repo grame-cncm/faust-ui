@@ -44,3 +44,16 @@ describe("enum widgets", () => {
         expect(slider.getValueFromPos({ x: position * 1000, y: 5 })).toBe(entry);
     });
 });
+
+describe("scaled widgets", () => {
+    const scaled = (scale: "log" | "exp", value: number, min: number, max: number) => AbstractItem.getDistance({ type: "float", value, min, max, scale });
+
+    it("put a value of an exp slider where the C++ ExpValueConverter does", () => {
+        // ln(1 + 0.05 (e^10 - 1)) = 7.005 sits at a twentieth of 0..10
+        expect(scaled("exp", Math.log(1 + 0.05 * (Math.exp(10) - 1)), 0, 10)).toBeCloseTo(0.05, 9);
+    });
+
+    it("put a value of a log slider at its log position", () => {
+        expect(scaled("log", 632.4555320336759, 20, 20000)).toBeCloseTo(0.5, 9);
+    });
+});

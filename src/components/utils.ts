@@ -31,8 +31,35 @@ export const iNormLog = (vIn: number, min: number, max: number) => {
     const normalized = normalize(vLog, logMin, logMax);
     return denormalize(normalized, min, max);
 };
-export const normExp = iNormLog;
-export const iNormExp = normLog;
+/**
+ * e^x as the C++ ExpValueConverter takes it: capped at the largest double,
+ * so a large bound does not turn into Infinity.
+ */
+const cappedExp = (x: number) => Math.min(Number.MAX_VALUE, Math.exp(x));
+/**
+ * Exponential scale, from a linear position (in min..max units) to the value,
+ * as the C++ ExpValueConverter of faust's architecture/faust/gui/ValueConverter.h:
+ * the natural log of a linear interpolation between e^min and e^max. Falls
+ * back to linear when e^min and e^max cannot be told apart.
+ */
+export const normExp = (x: number, min: number, max: number) => {
+    const eMin = cappedExp(min);
+    const eMax = cappedExp(max);
+    if (!(eMax > eMin)) return Math.max(min, Math.min(max, x));
+    const v = Math.log(denormalize(normalize(x, min, max), eMin, eMax));
+    return Math.max(min, Math.min(max, v));
+};
+/**
+ * Exponential scale, from the value to its linear position (in min..max
+ * units): the inverse of normExp.
+ */
+export const iNormExp = (vIn: number, min: number, max: number) => {
+    const eMin = cappedExp(min);
+    const eMax = cappedExp(max);
+    const v = Math.max(min, Math.min(max, vIn));
+    if (!(eMax > eMin)) return v;
+    return denormalize(normalize(cappedExp(v), eMin, eMax), min, max);
+};
 export const roundedRect = (ctx: CanvasRenderingContext2D, x: number, y: number, width: number, height: number, radius: number | number[]) => {
     const radii = [0, 0, 0, 0];
     if (typeof radius === "number") radii.fill(radius);

@@ -1,5 +1,5 @@
 import AbstractComponent from "./AbstractComponent";
-import { countSteps, decimals, normalize, normExp, normLog } from "./utils";
+import { countSteps, decimals, iNormExp, iNormLog, normalize } from "./utils";
 import type { FaustUIItemStyle, FaustUIItemProps, PointerDownEvent as MouseOrTouchDownEvent, PointerDragEvent as MouseOrTouchMoveEvent, PointerUpEvent as MouseOrTouchUpEvent } from "./types";
 import "./Base.scss";
 
@@ -340,7 +340,7 @@ export default abstract class AbstractItem<T extends FaustUIItemStyle> extends A
     static getDistance(state: { value: number; min: number; max: number; enums?: { [key: string]: number }; type: "enum" | "int" | "float"; scale: "linear" | "exp" | "log" }) {
         const { type, max, min, value, enums, scale } = state;
         if (type === "enum") return value / (AbstractItem.enumSteps(enums) || 1);
-        const v = scale === "exp" ? normLog(value, min, max) : scale === "log" ? normExp(value, min, max) : value;
+        const v = scale === "exp" ? iNormExp(value, min, max) : scale === "log" ? iNormLog(value, min, max) : value;
         return normalize(v, min, max);
     }
     /**

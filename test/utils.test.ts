@@ -33,9 +33,38 @@ describe("utils", () => {
             expect(iNormLog(1e6, 20, 20000)).toBeCloseTo(20000);
         });
 
-        it("is the inverse of the exp scale", () => {
-            expect(normExp).toBe(iNormLog);
-            expect(iNormExp).toBe(normLog);
+    });
+
+    describe("exp scale, as the C++ ExpValueConverter", () => {
+        // value = ln(e^min + p (e^max - e^min)) at the position p of the range
+        const cpp = (p: number, min: number, max: number) => Math.log(Math.exp(min) + p * (Math.exp(max) - Math.exp(min)));
+
+        it.each([[0, 10], [0.1, 10], [-5, 5]])("gives the C++ value along %s..%s", (min, max) => {
+            [0, 0.05, 0.25, 0.5, 0.75, 1].forEach((p) => {
+                expect(normExp(denormalize(p, min, max), min, max)).toBeCloseTo(cpp(p, min, max), 9);
+            });
+        });
+
+        it("no longer depends on a log of the bounds, so a range from 0 is not crushed", () => {
+            // C++ at a twentieth of 0..10: ln(1 + 0.05 (e^10 - 1)) = 7.005; the
+            // former mirror of the log scale gave 9.22 there
+            expect(normExp(0.5, 0, 10)).toBeCloseTo(7.005, 3);
+        });
+
+        it.each([0, 1, 3.3, 7, 9.99])("goes back to %s", (value) => {
+            expect(normExp(iNormExp(value, 0, 10), 0, 10)).toBeCloseTo(value, 9);
+        });
+
+        it("keeps the ends and clamps to the range", () => {
+            expect(normExp(0, 0, 10)).toBeCloseTo(0);
+            expect(normExp(10, 0, 10)).toBeCloseTo(10);
+            expect(iNormExp(-1, 0, 10)).toBeCloseTo(0);
+            expect(iNormExp(11, 0, 10)).toBeCloseTo(10);
+        });
+
+        it("falls back to linear when the exponentials overflow", () => {
+            expect(normExp(15000, 10000, 20000)).toBe(15000);
+            expect(iNormExp(15000, 10000, 20000)).toBe(15000);
         });
     });
 
