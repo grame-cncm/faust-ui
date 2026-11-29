@@ -251,6 +251,12 @@
   padding: 2px 4px;
   width: calc(100% - 8px);
   overflow: auto;
+  display: flex;
+  flex-direction: column;
+}
+.faust-ui-component.faust-ui-component-radio > .faust-ui-component-radio-group.faust-ui-component-radio-group-horizontal {
+  flex-direction: row;
+  justify-content: space-around;
 }
 .faust-ui-component.faust-ui-component-radio > .faust-ui-component-radio-group > div {
   text-overflow: ellipsis;

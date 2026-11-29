@@ -569,10 +569,12 @@ const _AbstractItem = class _AbstractItem extends _AbstractComponent__WEBPACK_IM
     if (this.state.emitter) this.state.emitter.register(this.state.address, this);
   }
   /**
-   * Get a nearest valid number
+   * Get a nearest valid number. An entry of a menu or a radio is valid as
+   * written, even off the step grid: the C++ GUIs send it unchanged.
    */
   toValidNumber(value) {
-    const { min, max, step } = this.state;
+    const { min, max, step, enums } = this.state;
+    if (enums && Object.values(enums).includes(value)) return value;
     if (typeof min !== "number" || typeof max !== "number") return value;
     const v = Math.min(max, Math.max(min, value));
     if (!step) return v;
@@ -728,7 +730,7 @@ const _AbstractItem = class _AbstractItem extends _AbstractComponent__WEBPACK_IM
   static getDistance(state) {
     const { type, max, min, value, enums, scale } = state;
     if (type === "enum") return value / (_AbstractItem.enumSteps(enums) || 1);
-    const v = scale === "exp" ? (0,_utils__WEBPACK_IMPORTED_MODULE_1__.normLog)(value, min, max) : scale === "log" ? (0,_utils__WEBPACK_IMPORTED_MODULE_1__.normExp)(value, min, max) : value;
+    const v = scale === "exp" ? (0,_utils__WEBPACK_IMPORTED_MODULE_1__.iNormExp)(value, min, max) : scale === "log" ? (0,_utils__WEBPACK_IMPORTED_MODULE_1__.iNormLog)(value, min, max) : value;
     return (0,_utils__WEBPACK_IMPORTED_MODULE_1__.normalize)(v, min, max);
   }
   /**
@@ -921,6 +923,25 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony import */ var _VBargraph__WEBPACK_IMPORTED_MODULE_13__ = __webpack_require__(/*! ./VBargraph */ "./src/components/VBargraph.ts");
 /* harmony import */ var _layout_Layout__WEBPACK_IMPORTED_MODULE_14__ = __webpack_require__(/*! ../layout/Layout */ "./src/layout/Layout.ts");
 /* harmony import */ var _Group_scss__WEBPACK_IMPORTED_MODULE_15__ = __webpack_require__(/*! ./Group.scss */ "./src/components/Group.scss");
+var __defProp = Object.defineProperty;
+var __defProps = Object.defineProperties;
+var __getOwnPropDescs = Object.getOwnPropertyDescriptors;
+var __getOwnPropSymbols = Object.getOwnPropertySymbols;
+var __hasOwnProp = Object.prototype.hasOwnProperty;
+var __propIsEnum = Object.prototype.propertyIsEnumerable;
+var __defNormalProp = (obj, key, value) => key in obj ? __defProp(obj, key, { enumerable: true, configurable: true, writable: true, value }) : obj[key] = value;
+var __spreadValues = (a, b) => {
+  for (var prop in b || (b = {}))
+    if (__hasOwnProp.call(b, prop))
+      __defNormalProp(a, prop, b[prop]);
+  if (__getOwnPropSymbols)
+    for (var prop of __getOwnPropSymbols(b)) {
+      if (__propIsEnum.call(b, prop))
+        __defNormalProp(a, prop, b[prop]);
+    }
+  return a;
+};
+var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
 
 
 
@@ -1069,7 +1090,7 @@ class Group extends _AbstractComponent__WEBPACK_IMPORTED_MODULE_0__["default"] {
     if (type === "soundfile") return new _Soundfile__WEBPACK_IMPORTED_MODULE_4__["default"](props);
     if (type === "knob") return new _Knob__WEBPACK_IMPORTED_MODULE_7__["default"](props);
     if (type === "menu") return new _Menu__WEBPACK_IMPORTED_MODULE_8__["default"](props);
-    if (type === "radio") return new _Radio__WEBPACK_IMPORTED_MODULE_9__["default"](props);
+    if (type === "radio") return new _Radio__WEBPACK_IMPORTED_MODULE_9__["default"](__spreadProps(__spreadValues({}, props), { style: __spreadProps(__spreadValues({}, props.style), { direction: ioItem.type === "hslider" ? "horizontal" : "vertical" }) }));
     if (type === "hslider") return new _HSlider__WEBPACK_IMPORTED_MODULE_1__["default"](props);
     if (type === "vslider") return new _VSlider__WEBPACK_IMPORTED_MODULE_2__["default"](props);
     if (type === "hbargraph") return new _HBargraph__WEBPACK_IMPORTED_MODULE_12__["default"](props);
@@ -2082,8 +2103,10 @@ class Radio extends _AbstractItem__WEBPACK_IMPORTED_MODULE_0__["default"] {
       }
     };
     this.setStyle = () => {
-      const { height, width, grid, fontsize, textcolor, bgcolor, bordercolor } = this.state.style;
-      const fontSize = Math.min(height * grid * 0.1, width * grid * 0.1);
+      const { height, width, grid, fontsize, textcolor, bgcolor, bordercolor, direction } = this.state.style;
+      const horizontal = direction === "horizontal";
+      const fontSize = horizontal ? Math.min(height * grid * 0.25, width * grid * 0.1) : Math.min(height * grid * 0.1, width * grid * 0.1);
+      this.group.classList.toggle("faust-ui-component-radio-group-horizontal", horizontal);
       this.group.style.backgroundColor = bgcolor;
       this.group.style.borderColor = bordercolor;
       this.group.style.color = textcolor;
@@ -2100,7 +2123,8 @@ class Radio extends _AbstractItem__WEBPACK_IMPORTED_MODULE_0__["default"] {
         bgcolor: "rgba(255, 255, 255, 0.25)",
         bordercolor: "rgba(80, 80, 80, 0)",
         labelcolor: "rgba(226, 222, 255, 0.5)",
-        textcolor: "rgba(18, 18, 18, 1)"
+        textcolor: "rgba(18, 18, 18, 1)",
+        direction: "vertical"
       })
     });
   }
@@ -2683,8 +2707,21 @@ const iNormLog = (vIn, min, max) => {
   const normalized = normalize(vLog, logMin, logMax);
   return denormalize(normalized, min, max);
 };
-const normExp = iNormLog;
-const iNormExp = normLog;
+const cappedExp = (x) => Math.min(Number.MAX_VALUE, Math.exp(x));
+const normExp = (x, min, max) => {
+  const eMin = cappedExp(min);
+  const eMax = cappedExp(max);
+  if (!(eMax > eMin)) return Math.max(min, Math.min(max, x));
+  const v = Math.log(denormalize(normalize(x, min, max), eMin, eMax));
+  return Math.max(min, Math.min(max, v));
+};
+const iNormExp = (vIn, min, max) => {
+  const eMin = cappedExp(min);
+  const eMax = cappedExp(max);
+  const v = Math.max(min, Math.min(max, vIn));
+  if (!(eMax > eMin)) return v;
+  return denormalize(normalize(cappedExp(v), eMin, eMax), min, max);
+};
 const roundedRect = (ctx, x, y, width, height, radius) => {
   const radii = [0, 0, 0, 0];
   if (typeof radius === "number") radii.fill(radius);
@@ -3333,13 +3370,23 @@ __webpack_require__.r(__webpack_exports__);
 class Radio extends _AbstractInputItem__WEBPACK_IMPORTED_MODULE_0__["default"] {
   constructor() {
     super(...arguments);
-    this.layout = {
-      type: "radio",
-      width: 2,
-      height: 2,
-      // TODO: vradio and hradio
-      sizing: "both"
-    };
+    /**
+     * A radio menu takes the orientation of its slider, as the Faust manual
+     * states: an `hslider` lays its buttons out in a row, one grid unit per
+     * entry, a `vslider` or an `nentry` in a column.
+     */
+    this.layout = this.type === "hslider" ? { type: "radio", width: Math.max(2, Radio.countEntries(this.meta)), height: 1, sizing: "horizontal" } : { type: "radio", width: 2, height: 2, sizing: "both" };
+  }
+  /**
+   * Number of entries in the `radio{...}` style meta.
+   */
+  static countEntries(meta = []) {
+    var _a;
+    const style = ((_a = meta.find((m) => {
+      var _a2;
+      return (_a2 = m.style) == null ? void 0 : _a2.startsWith("radio");
+    })) == null ? void 0 : _a.style) || "";
+    return (style.match(/'[^']*'\s*:/g) || []).length;
   }
 }
 

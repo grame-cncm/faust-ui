@@ -184,7 +184,8 @@ declare abstract class AbstractItem<T extends FaustUIItemStyle> extends Abstract
 	 */
 	constructor(props?: FaustUIItemProps<T>);
 	/**
-	 * Get a nearest valid number
+	 * Get a nearest valid number. An entry of a menu or a radio is valid as
+	 * written, even off the step grid: the C++ GUIs send it unchanged.
 	 */
 	toValidNumber(value: number): number;
 	/**
@@ -399,6 +400,8 @@ export interface FaustUIRadioStyle extends FaustUIItemStyle {
 	bordercolor?: string;
 	labelcolor?: string;
 	textcolor?: string;
+	/** "horizontal" for a radio made from an hslider, "vertical" otherwise. */
+	direction?: "horizontal" | "vertical";
 }
 declare class Radio extends AbstractItem<FaustUIRadioStyle> {
 	static get defaultProps(): FaustUIItemProps<FaustUIRadioStyle>;
