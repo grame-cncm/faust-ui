@@ -1,6 +1,6 @@
 {
   "name": "@grame/faust-ui",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Faust UI elements compositor",
   "main": "./dist/index.js",
   "module": "./dist/esm/index.js",
