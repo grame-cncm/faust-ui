@@ -68,6 +68,36 @@ describe("menu", () => {
     });
 });
 
+describe("entries off the step grid", () => {
+    // hslider("type[style:menu{'222A':0;'maxx':3;'multiband':5;'Off':7}]", 0, 0, 7, 2)
+    const offGrid = (style: string): FaustUIItem => ({ type: "hslider", label: "t", address: "/t", index: 0, init: 0, min: 0, max: 7, step: 2, meta: [{ style }] } as FaustUIItem);
+
+    it("a menu sends the value of the entry, not the nearest step", () => {
+        const { emitter } = mount([group("vgroup", "G", [offGrid("menu{'222A':0;'maxx':3;'multiband':5;'Off':7}")])]);
+        const menu = emitter.componentMap["/t"][0] as Menu;
+        ["3", "5", "7", "0"].forEach((value) => {
+            menu.select.value = value;
+            menu.select.dispatchEvent(new Event("change"));
+        });
+        expect(emitter.changes.map(c => c.value)).toEqual([3, 5, 7, 0]);
+    });
+
+    it("a radio sends the value of the entry, not the nearest step", () => {
+        const { emitter } = mount([group("vgroup", "G", [offGrid("radio{'a':0;'b':3;'c':5}")])]);
+        const radio = emitter.componentMap["/t"][0] as Radio;
+        const input = radio.group.children[1].querySelector("input");
+        input.checked = true;
+        input.dispatchEvent(new Event("change"));
+        expect(emitter.changes).toEqual([{ path: "/t", value: 3 }]);
+    });
+
+    it("a value that is not an entry still goes to the nearest step", () => {
+        const { emitter } = mount([group("vgroup", "G", [offGrid("menu{'a':0;'b':3}")])]);
+        const menu = emitter.componentMap["/t"][0] as Menu;
+        expect(menu.toValidNumber(4.4)).toBe(4);
+    });
+});
+
 describe("radio", () => {
     it.each([
         ["radio{'a':0}", ["a"]],

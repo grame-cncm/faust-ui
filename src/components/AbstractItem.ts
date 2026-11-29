@@ -173,10 +173,12 @@ export default abstract class AbstractItem<T extends FaustUIItemStyle> extends A
         if (this.state.emitter) this.state.emitter.register(this.state.address, this);
     }
     /**
-     * Get a nearest valid number
+     * Get a nearest valid number. An entry of a menu or a radio is valid as
+     * written, even off the step grid: the C++ GUIs send it unchanged.
      */
     toValidNumber(value: number) {
-        const { min, max, step } = this.state;
+        const { min, max, step, enums } = this.state;
+        if (enums && Object.values(enums).includes(value)) return value;
         if (typeof min !== "number" || typeof max !== "number") return value;
         const v = Math.min(max, Math.max(min, value));
         if (!step) return v;
