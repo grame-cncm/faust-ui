@@ -12,6 +12,12 @@
         padding: 2px 4px;
         width: calc(100% - 8px);
         overflow: auto;
+        display: flex;
+        flex-direction: column;
+        &.faust-ui-component-radio-group-horizontal {
+            flex-direction: row;
+            justify-content: space-around;
+        }
         & > div {
             text-overflow: ellipsis;
             white-space: nowrap;

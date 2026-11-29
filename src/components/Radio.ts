@@ -10,6 +10,8 @@ export interface FaustUIRadioStyle extends FaustUIItemStyle {
     bordercolor?: string;
     labelcolor?: string;
     textcolor?: string;
+    /** "horizontal" for a radio made from an hslider, "vertical" otherwise. */
+    direction?: "horizontal" | "vertical";
 }
 export default class Radio extends AbstractItem<FaustUIRadioStyle> {
     static get defaultProps(): FaustUIItemProps<FaustUIRadioStyle> {
@@ -24,7 +26,8 @@ export default class Radio extends AbstractItem<FaustUIRadioStyle> {
                 bgcolor: "rgba(255, 255, 255, 0.25)",
                 bordercolor: "rgba(80, 80, 80, 0)",
                 labelcolor: "rgba(226, 222, 255, 0.5)",
-                textcolor: "rgba(18, 18, 18, 1)"
+                textcolor: "rgba(18, 18, 18, 1)",
+                direction: "vertical"
             }
         };
     }
@@ -62,8 +65,11 @@ export default class Radio extends AbstractItem<FaustUIRadioStyle> {
         }
     };
     setStyle = () => {
-        const { height, width, grid, fontsize, textcolor, bgcolor, bordercolor } = this.state.style;
-        const fontSize = Math.min(height * grid * 0.1, width * grid * 0.1);
+        const { height, width, grid, fontsize, textcolor, bgcolor, bordercolor, direction } = this.state.style;
+        const horizontal = direction === "horizontal";
+        // A row is one grid unit high: size its text on that height, as a menu does.
+        const fontSize = horizontal ? Math.min(height * grid * 0.25, width * grid * 0.1) : Math.min(height * grid * 0.1, width * grid * 0.1);
+        this.group.classList.toggle("faust-ui-component-radio-group-horizontal", horizontal);
         this.group.style.backgroundColor = bgcolor;
         this.group.style.borderColor = bordercolor;
         this.group.style.color = textcolor;

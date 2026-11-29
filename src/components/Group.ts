@@ -101,7 +101,7 @@ export default class Group extends AbstractComponent<FaustUIGroupProps> {
         if (type === "soundfile") return new Soundfile(props);
         if (type === "knob") return new Knob(props);
         if (type === "menu") return new Menu(props);
-        if (type === "radio") return new Radio(props);
+        if (type === "radio") return new Radio({ ...props, style: { ...props.style, direction: ioItem.type === "hslider" ? "horizontal" : "vertical" } });
         if (type === "hslider") return new HSlider(props);
         if (type === "vslider") return new VSlider(props);
         if (type === "hbargraph") return new HBargraph(props);

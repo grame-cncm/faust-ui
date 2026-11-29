@@ -14,6 +14,7 @@ export const nentry = (label: string, init = 0): FaustUIItem => ({ type: "nentry
 export const knob = (label: string, init = 0): FaustUIItem => ({ type: "hslider", label, address: `/${label}`, index: 0, init, min: 0, max: 1, step: 0.01, meta: [{ style: "knob" }] } as FaustUIItem);
 export const menu = (label: string, init = 0): FaustUIItem => ({ type: "nentry", label, address: `/${label}`, index: 0, init, min: 0, max: 2, step: 1, meta: [{ style: "menu{'a':0;'b':1;'c':2}" }] } as FaustUIItem);
 export const radio = (label: string, init = 0): FaustUIItem => ({ type: "nentry", label, address: `/${label}`, index: 0, init, min: 0, max: 2, step: 1, meta: [{ style: "radio{'a':0;'b':1;'c':2}" }] } as FaustUIItem);
+export const hradio = (label: string, init = 0): FaustUIItem => ({ type: "hslider", label, address: `/${label}`, index: 0, init, min: 0, max: 2, step: 1, meta: [{ style: "radio{'a':0;'b':1;'c':2}" }] } as FaustUIItem);
 export const button = (label: string): FaustUIItem => ({ type: "button", label, address: `/${label}`, index: 0 } as FaustUIItem);
 export const checkbox = (label: string): FaustUIItem => ({ type: "checkbox", label, address: `/${label}`, index: 0 } as FaustUIItem);
 export const hbargraph = (label: string): FaustUIItem => ({ type: "hbargraph", label, address: `/${label}`, index: 0, min: 0, max: 1 } as FaustUIItem);

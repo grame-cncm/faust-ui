@@ -4,6 +4,7 @@ import type { FaustUIItem } from "@grame/faustwasm";
 import Group from "../../src/components/Group";
 import type Menu from "../../src/components/Menu";
 import type Radio from "../../src/components/Radio";
+import RadioLayout from "../../src/layout/Radio";
 import { fakeContext2D, group, mount } from "../helpers";
 
 beforeEach(() => {
@@ -76,6 +77,18 @@ describe("radio", () => {
         const buttons = Array.from(radio.group.children);
         expect(buttons.map(b => b.textContent)).toEqual(labels);
         expect(buttons.every(b => b.querySelector("input[type=radio]"))).toBe(true);
+    });
+
+    it.each([
+        ["hslider", true, { width: 3, height: 1 }],
+        ["vslider", false, { width: 2, height: 2 }],
+        ["nentry", false, { width: 2, height: 2 }]
+    ])("lays out the buttons of a radio %s horizontally: %s", (type, horizontal, size) => {
+        const item = { type, label: "r", address: "/r", index: 0, init: 0, min: 0, max: 2, step: 1, meta: [{ style: "radio{'a':0;'b':1;'c':2}" }] } as FaustUIItem;
+        const radio = mount([group("vgroup", "G", [item])]).emitter.componentMap["/r"][0] as Radio;
+        expect(radio.group.classList.contains("faust-ui-component-radio-group-horizontal")).toBe(horizontal);
+        expect(radio.state.style.direction).toBe(horizontal ? "horizontal" : "vertical");
+        expect(new RadioLayout(item).layout).toMatchObject(size);
     });
 
     it("sends the value of the button checked", () => {

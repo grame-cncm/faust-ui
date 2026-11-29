@@ -3,7 +3,7 @@ import type { FaustUIItem } from "@grame/faustwasm";
 import Layout from "../../src/layout/Layout";
 import AbstractGroup from "../../src/layout/AbstractGroup";
 import TGroup from "../../src/layout/TGroup";
-import { button, checkbox, group, hbargraph, hslider, knob, menu, nentry, radio, vbargraph, vslider } from "../helpers";
+import { button, checkbox, group, hbargraph, hradio, hslider, knob, menu, nentry, radio, vbargraph, vslider } from "../helpers";
 import { sequencer } from "../fixtures";
 
 const { padding, labelHeight } = AbstractGroup;
@@ -18,7 +18,7 @@ const random = (seed: number) => () => {
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 };
-const widgets = [hslider, vslider, nentry, knob, menu, radio, button, checkbox, hbargraph, vbargraph];
+const widgets = [hslider, vslider, nentry, knob, menu, radio, hradio, button, checkbox, hbargraph, vbargraph];
 const groupTypes = ["hgroup", "vgroup", "tgroup"] as const;
 
 /**
