@@ -20,11 +20,22 @@ import type LayoutAbstractGroup from "../layout/AbstractGroup";
 import type LayoutAbstractInputItem from "../layout/AbstractInputItem";
 import type LayoutAbstractOutputItem from "../layout/AbstractOutputItem";
 import type { FaustUIItemProps, FaustUIItemStyle, FaustUIGroupProps } from "./types";
-import type { LayoutProps } from "../types";
+import type { LayoutProps, TLayoutType } from "../types";
+import { parseColor, shadeOf, textColorOn, toCSSColor } from "./utils";
+import type { FaustUIRGB as RGB } from "./utils";
 import "./Group.scss";
 
 export interface GroupProps extends FaustUIGroupProps {
     items?: (LayoutAbstractGroup | LayoutAbstractInputItem | LayoutAbstractOutputItem)[];
+    /**
+     * The `color` metadata of this group, or else of its nearest colored
+     * ancestor: its widgets take a shade of it as their accent.
+     */
+    color?: RGB;
+    /**
+     * The `color` metadata of this group only: the color of its panel.
+     */
+    panel?: RGB;
 }
 export default class Group extends AbstractComponent<FaustUIGroupProps> {
     static parseMeta(metaIn: FaustUIMeta[]): { metaObject: FaustUIMeta; enums?: { [key: string]: number } } {
@@ -49,21 +60,57 @@ export default class Group extends AbstractComponent<FaustUIGroupProps> {
         }
         return { metaObject };
     }
-    static getComponent(item: LayoutAbstractGroup | LayoutAbstractInputItem | LayoutAbstractOutputItem, emitter: FaustUI, grid: number) {
+    /**
+     * The colors a widget of type `type` takes from the `color` metadata:
+     * - `own`, its own `color`, is its main color, as on faust2ios;
+     * - otherwise `inherited`, the color of its nearest colored group, gives
+     *   it a shade that stands out from the panel. Bargraphs keep their
+     *   cold-to-hot colors, which tell the level;
+     * - `panel`, the color of its group's panel, makes its label dark or light.
+     */
+    static colorStyle(type: TLayoutType, own: RGB | null, inherited?: RGB, panel?: RGB) {
+        const style: { [key: string]: string } = {};
+        if (panel) style.labelcolor = textColorOn(panel);
+        const isBargraph = type === "hbargraph" || type === "vbargraph";
+        const accent = own || (inherited && !isBargraph ? shadeOf(inherited) : null);
+        if (!accent) return style;
+        const color = toCSSColor(accent);
+        if (type === "hslider" || type === "vslider") style.sliderbgoncolor = color;
+        else if (type === "knob") style.knoboncolor = color;
+        else if (type === "button" || type === "checkbox") {
+            style.bgoncolor = color;
+            style.borderoncolor = color;
+            style.textoncolor = textColorOn(accent);
+        } else if (type === "nentry" || type === "menu" || type === "radio") style.bordercolor = color;
+        else if (isBargraph) {
+            style.coldcolor = color;
+            style.warmcolor = color;
+            style.hotcolor = color;
+        }
+        return style;
+    }
+    /**
+     * Make the component of a layout item. `color` and `panel` are those of the group that holds it.
+     */
+    static getComponent(item: LayoutAbstractGroup | LayoutAbstractInputItem | LayoutAbstractOutputItem, emitter: FaustUI, grid: number, color?: RGB, panel?: RGB) {
         const type = Layout.predictType(item);
         if (type.endsWith("group")) {
-            const { label, items, type, layout } = item as LayoutAbstractGroup;
+            const { label, items, type, layout, meta } = item as LayoutAbstractGroup;
+            const own = parseColor(this.parseMeta(meta).metaObject.color);
             const props: GroupProps = {
                 label,
                 type,
                 items,
+                color: own || color,
+                panel: own || undefined,
                 style: {
                     grid,
                     width: layout.width,
                     height: layout.height,
                     left: layout.offsetLeft,
                     top: layout.offsetTop,
-                    labelcolor: "rgba(255, 255, 255, 0.7)"
+                    labelcolor: own ? textColorOn(own) : "rgba(255, 255, 255, 0.7)",
+                    ...(own ? { bgcolor: toCSSColor(own) } : {})
                 },
                 emitter
             };
@@ -86,7 +133,8 @@ export default class Group extends AbstractComponent<FaustUIGroupProps> {
                 width: layout.width,
                 height: layout.height,
                 left: layout.offsetLeft,
-                top: layout.offsetTop
+                top: layout.offsetTop,
+                ...this.colorStyle(type, parseColor(metaObject.color), color, panel)
             },
             type: "float",
             min: isFinite(min) ? min : 0,
@@ -200,21 +248,23 @@ export default class Group extends AbstractComponent<FaustUIGroupProps> {
     }
     updateUI = () => {
         this.children = [];
-        const { style, type, items, emitter, isRoot } = this.state as GroupProps;
-        const { grid, left, top, width, height } = style;
+        const { style, type, items, emitter, isRoot, color, panel } = this.state as GroupProps;
+        const { grid, left, top, width, height, bgcolor } = style;
         if (!this.state.isRoot) this.label.style.height = `${grid * 0.3}px`;
         this.container.style.left = `${left * grid}px`;
         this.container.style.top = `${top * grid}px`;
         this.container.style.width = `${width * grid}px`;
         this.container.style.height = `${height * grid}px`;
         this.container.className = ["faust-ui-group", `faust-ui-${type}`, `${isRoot ? "faust-ui-root" : ""}`].join(" ");
+        // The panel of a group with its own color metadata; the stylesheet's otherwise
+        this.container.style.backgroundColor = bgcolor || "";
         items.forEach((item) => {
             if (item.type.endsWith("group")) {
-                const component = Group.getComponent(item, emitter, grid);
+                const component = Group.getComponent(item, emitter, grid, color, panel);
                 if (component) this.children.push(component);
             } else {
                 const ioItem = item as LayoutAbstractInputItem | LayoutAbstractOutputItem;
-                const itemComponent = Group.getComponent(ioItem, this.state.emitter, grid);
+                const itemComponent = Group.getComponent(ioItem, this.state.emitter, grid, color, panel);
                 if (itemComponent) this.children.push(itemComponent);
             }
         });

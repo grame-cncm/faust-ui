@@ -22,10 +22,16 @@ export interface FaustUIItemProps<T extends FaustUIItemStyle> {
 export interface FaustUIGroupProps {
     label?: string;
     type?: "tgroup" | "vgroup" | "hgroup";
-    style?: FaustUIItemStyle;
+    style?: FaustUIGroupStyle;
     items?: FaustUIItem[];
     isRoot?: boolean;
     emitter?: FaustUI;
+}
+export interface FaustUIGroupStyle extends FaustUIItemStyle {
+    /**
+     * Background of the panel, when the group has its own `color` metadata
+     */
+    bgcolor?: string;
 }
 export interface FaustUIItemStyle {
     width?: number;

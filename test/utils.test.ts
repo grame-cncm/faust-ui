@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { atodb, dbtoa, denormalize, iNormExp, iNormLog, normalize, normExp, normLog, toMIDI, toRad } from "../src/components/utils";
+import { atodb, dbtoa, denormalize, iNormExp, iNormLog, normalize, normExp, normLog, parseColor, shadeOf, textColorOn, toCSSColor, toMIDI, toRad } from "../src/components/utils";
 
 describe("utils", () => {
     it("normalizes a value to its range, and back", () => {
@@ -82,5 +82,44 @@ describe("utils", () => {
     it("converts degrees to radians", () => {
         expect(toRad(180)).toBeCloseTo(Math.PI);
         expect(toRad(-90)).toBeCloseTo(-Math.PI / 2);
+    });
+
+    describe("colors", () => {
+        it("reads the color metadata as faust2ios writes it, and as #RRGGBB", () => {
+            expect(parseColor("214 40 40")).toEqual([214, 40, 40]);
+            expect(parseColor(" 214  40 40 ")).toEqual([214, 40, 40]);
+            expect(parseColor("#D62828")).toEqual([214, 40, 40]);
+            expect(parseColor("#d62828")).toEqual([214, 40, 40]);
+            // A component above 255 is the full component
+            expect(parseColor("300 0 0")).toEqual([255, 0, 0]);
+        });
+
+        it("rejects what is not a color", () => {
+            ["", "red", "214 40", "214 40 40 40", "1.5 2 3", "-1 2 3", "#D6282", "#D62828FF", "D62828"].forEach(value => expect(parseColor(value)).toBeNull());
+            expect(parseColor(undefined)).toBeNull();
+        });
+
+        it("writes a color for CSS", () => {
+            expect(toCSSColor([214, 40, 40])).toBe("rgb(214, 40, 40)");
+        });
+
+        it("writes dark on a light color and light on a dark one", () => {
+            const dark = textColorOn([255, 255, 255]);
+            const light = textColorOn([0, 0, 0]);
+            expect(dark).not.toBe(light);
+            expect(textColorOn([0, 245, 212])).toBe(dark);
+            expect(textColorOn([244, 241, 222])).toBe(dark);
+            expect(textColorOn([214, 40, 40])).toBe(light);
+            expect(textColorOn([43, 45, 66])).toBe(light);
+        });
+
+        it("shades a dark color lighter and a light color darker", () => {
+            expect(shadeOf([0, 0, 0])).toEqual([140, 140, 140]);
+            expect(shadeOf([255, 255, 255])).toEqual([140, 140, 140]);
+            const red = shadeOf([214, 40, 40]);
+            expect(red.every((c, i) => c > [214, 40, 40][i])).toBe(true);
+            const cyan = shadeOf([0, 245, 212]);
+            expect(cyan.every((c, i) => c <= [0, 245, 212][i])).toBe(true);
+        });
     });
 });

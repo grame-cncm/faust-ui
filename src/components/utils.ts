@@ -94,3 +94,53 @@ export const fillRoundedRect = (ctx: CanvasRenderingContext2D, x: number, y: num
     ctx.closePath();
     ctx.fill();
 };
+/**
+ * A color as red, green and blue, from 0 to 255
+ */
+export type FaustUIRGB = [number, number, number];
+/**
+ * A color of the `color` metadata, as red, green and blue from 0 to 255.
+ * Accepts the form faust2ios reads, "r g b" with decimal components
+ * (architecture/iOS/iOS/FICocoaUI.h), and "#RRGGBB". Returns null otherwise.
+ */
+export const parseColor = (value: string): FaustUIRGB | null => {
+    if (typeof value !== "string") return null;
+    const text = value.trim();
+    const hex = text.match(/^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i);
+    if (hex) return [parseInt(hex[1], 16), parseInt(hex[2], 16), parseInt(hex[3], 16)];
+    const components = text.split(/\s+/);
+    if (components.length !== 3 || !components.every(c => /^\d+$/.test(c))) return null;
+    return components.map(c => Math.min(255, +c)) as FaustUIRGB;
+};
+/**
+ * The CSS form of a color
+ */
+export const toCSSColor = ([r, g, b]: FaustUIRGB) => `rgb(${r}, ${g}, ${b})`;
+/**
+ * WCAG relative luminance, from 0 (black) to 1 (white)
+ */
+export const luminance = (rgb: FaustUIRGB) => {
+    const [r, g, b] = rgb.map((c) => {
+        const x = c / 255;
+        return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+/**
+ * Above this luminance a color counts as light
+ */
+const lightLuminance = 0.35;
+/**
+ * The color of a text written on `rgb`: dark on a light color, light on a dark one
+ */
+export const textColorOn = (rgb: FaustUIRGB) => (luminance(rgb) > lightLuminance ? "rgba(18, 18, 18, 0.85)" : "rgba(255, 255, 255, 0.85)");
+/**
+ * A shade of `rgb` that stands out from it: darker for a light color, lighter for a dark one.
+ * The widgets of a colored group take it as their accent, so that it shows on the panel.
+ */
+export const shadeOf = (rgb: FaustUIRGB): FaustUIRGB => {
+    const light = luminance(rgb) > lightLuminance;
+    const target = light ? 0 : 255;
+    const amount = light ? 0.45 : 0.55;
+    return rgb.map(c => Math.round(c + (target - c) * amount)) as FaustUIRGB;
+};

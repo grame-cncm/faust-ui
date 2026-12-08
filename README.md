@@ -67,6 +67,15 @@ By defining a `style` metadata, user can eventually override the look of a UI pr
 
 `numerical` (`[style:numerical)` Metadata) for a numerical box that displays only values.
 
+### Colors
+
+The `color` metadata takes `r g b`, three components from 0 to 255 as faust2ios reads them, or `#RRGGBB`:
+
+- on a widget (`hslider("gain[color:214 40 40]", ...)`), it is the main color of the widget, as on faust2ios: the filled part of a slider, the arc of a knob, an active button or checkbox, the border of a nentry, menu or radio, and a bargraph of a single color;
+- on a group (`vgroup("synth[color:214 40 40]", ...)`), it colors the panel of the group, and its labels turn dark or light to stay readable on it. The widgets of the group, those of its subgroups included, take a shade of the color as their main color, darker for a light color and lighter for a dark one, so that it stands out from the panel. Bargraphs keep their colors, which tell the level. A widget or a subgroup with its own `color` wins over the group's.
+
+A value that is not a color is ignored. faust2ios ignores `color` on a group, and crashes on a widget whose color is not `r g b`: write `r g b` on widgets for a DSP that also runs there.
+
 ### Sizing
 Each UI component has its initial dimensions in grids. Then some of them can be extensible in one or two axis if they have extra spaces. 
 

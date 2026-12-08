@@ -1,4 +1,4 @@
-import type { FaustUIGroupType } from "@grame/faustwasm";
+import type { FaustUIGroupType, FaustUIMeta } from "@grame/faustwasm";
 import IItem from "./IItem";
 import AbstractItem from "./AbstractItem";
 import type { LayoutProps } from "../types";
@@ -10,6 +10,11 @@ export default abstract class AbstractGroup implements IItem {
     isRoot: boolean;
     type: FaustUIGroupType;
     label: string;
+    /**
+     * Metadata of the group: the compiler writes them in the JSON, though
+     * faustwasm's FaustUIGroup type has no field for them
+     */
+    meta?: FaustUIMeta[];
     items: (AbstractGroup | AbstractItem)[];
     layout: LayoutProps;
 
