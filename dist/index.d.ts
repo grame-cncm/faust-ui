@@ -97,10 +97,16 @@ export interface FaustUIItemProps<T extends FaustUIItemStyle> {
 export interface FaustUIGroupProps {
 	label?: string;
 	type?: "tgroup" | "vgroup" | "hgroup";
-	style?: FaustUIItemStyle;
+	style?: FaustUIGroupStyle;
 	items?: FaustUIItem[];
 	isRoot?: boolean;
 	emitter?: FaustUI;
+}
+export interface FaustUIGroupStyle extends FaustUIItemStyle {
+	/**
+	 * Background of the panel, when the group has its own `color` metadata
+	 */
+	bgcolor?: string;
 }
 export interface FaustUIItemStyle {
 	width?: number;
@@ -533,6 +539,11 @@ declare abstract class AbstractGroup implements IItem {
 	isRoot: boolean;
 	type: FaustUIGroupType;
 	label: string;
+	/**
+	 * Metadata of the group: the compiler writes them in the JSON, though
+	 * faustwasm's FaustUIGroup type has no field for them
+	 */
+	meta?: FaustUIMeta[];
 	items: (AbstractGroup | AbstractItem$1)[];
 	layout: LayoutProps;
 	constructor(group: {
@@ -559,6 +570,14 @@ declare abstract class AbstractInputItem extends AbstractItem$1 {
 }
 declare abstract class AbstractOutputItem extends AbstractItem$1 {
 }
+/**
+ * A color as red, green and blue, from 0 to 255
+ */
+export type FaustUIRGB = [
+	number,
+	number,
+	number
+];
 declare class Group extends AbstractComponent<FaustUIGroupProps> {
 	static parseMeta(metaIn: FaustUIMeta[]): {
 		metaObject: FaustUIMeta;
@@ -566,7 +585,21 @@ declare class Group extends AbstractComponent<FaustUIGroupProps> {
 			[key: string]: number;
 		};
 	};
-	static getComponent(item: AbstractGroup | AbstractInputItem | AbstractOutputItem, emitter: FaustUI, grid: number): Nentry | VSlider | Soundfile | Button | Knob | Menu | Radio | Led | Numerical | VBargraph | Group;
+	/**
+	 * The colors a widget of type `type` takes from the `color` metadata:
+	 * - `own`, its own `color`, is its main color, as on faust2ios;
+	 * - otherwise `inherited`, the color of its nearest colored group, gives
+	 *   it a shade that stands out from the panel. Bargraphs keep their
+	 *   cold-to-hot colors, which tell the level;
+	 * - `panel`, the color of its group's panel, makes its label dark or light.
+	 */
+	static colorStyle(type: TLayoutType, own: FaustUIRGB | null, inherited?: FaustUIRGB, panel?: FaustUIRGB): {
+		[key: string]: string;
+	};
+	/**
+	 * Make the component of a layout item. `color` and `panel` are those of the group that holds it.
+	 */
+	static getComponent(item: AbstractGroup | AbstractInputItem | AbstractOutputItem, emitter: FaustUI, grid: number, color?: FaustUIRGB, panel?: FaustUIRGB): Nentry | VSlider | Soundfile | Button | Knob | Menu | Radio | Led | Numerical | VBargraph | Group;
 	/**
 	 * DOM Div container of the group
 	 */

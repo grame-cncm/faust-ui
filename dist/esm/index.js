@@ -922,7 +922,8 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony import */ var _HBargraph__WEBPACK_IMPORTED_MODULE_12__ = __webpack_require__(/*! ./HBargraph */ "./src/components/HBargraph.ts");
 /* harmony import */ var _VBargraph__WEBPACK_IMPORTED_MODULE_13__ = __webpack_require__(/*! ./VBargraph */ "./src/components/VBargraph.ts");
 /* harmony import */ var _layout_Layout__WEBPACK_IMPORTED_MODULE_14__ = __webpack_require__(/*! ../layout/Layout */ "./src/layout/Layout.ts");
-/* harmony import */ var _Group_scss__WEBPACK_IMPORTED_MODULE_15__ = __webpack_require__(/*! ./Group.scss */ "./src/components/Group.scss");
+/* harmony import */ var _utils__WEBPACK_IMPORTED_MODULE_15__ = __webpack_require__(/*! ./utils */ "./src/components/utils.ts");
+/* harmony import */ var _Group_scss__WEBPACK_IMPORTED_MODULE_16__ = __webpack_require__(/*! ./Group.scss */ "./src/components/Group.scss");
 var __defProp = Object.defineProperty;
 var __defProps = Object.defineProperties;
 var __getOwnPropDescs = Object.getOwnPropertyDescriptors;
@@ -958,6 +959,7 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
 
 
 
+
 class Group extends _AbstractComponent__WEBPACK_IMPORTED_MODULE_0__["default"] {
   constructor() {
     super(...arguments);
@@ -971,21 +973,22 @@ class Group extends _AbstractComponent__WEBPACK_IMPORTED_MODULE_0__["default"] {
     };
     this.updateUI = () => {
       this.children = [];
-      const { style, type, items, emitter, isRoot } = this.state;
-      const { grid, left, top, width, height } = style;
+      const { style, type, items, emitter, isRoot, color, panel } = this.state;
+      const { grid, left, top, width, height, bgcolor } = style;
       if (!this.state.isRoot) this.label.style.height = `${grid * 0.3}px`;
       this.container.style.left = `${left * grid}px`;
       this.container.style.top = `${top * grid}px`;
       this.container.style.width = `${width * grid}px`;
       this.container.style.height = `${height * grid}px`;
       this.container.className = ["faust-ui-group", `faust-ui-${type}`, `${isRoot ? "faust-ui-root" : ""}`].join(" ");
+      this.container.style.backgroundColor = bgcolor || "";
       items.forEach((item) => {
         if (item.type.endsWith("group")) {
-          const component = Group.getComponent(item, emitter, grid);
+          const component = Group.getComponent(item, emitter, grid, color, panel);
           if (component) this.children.push(component);
         } else {
           const ioItem = item;
-          const itemComponent = Group.getComponent(ioItem, this.state.emitter, grid);
+          const itemComponent = Group.getComponent(ioItem, this.state.emitter, grid, color, panel);
           if (itemComponent) this.children.push(itemComponent);
         }
       });
@@ -1038,22 +1041,57 @@ class Group extends _AbstractComponent__WEBPACK_IMPORTED_MODULE_0__["default"] {
     }
     return { metaObject };
   }
-  static getComponent(item, emitter, grid) {
+  /**
+   * The colors a widget of type `type` takes from the `color` metadata:
+   * - `own`, its own `color`, is its main color, as on faust2ios;
+   * - otherwise `inherited`, the color of its nearest colored group, gives
+   *   it a shade that stands out from the panel. Bargraphs keep their
+   *   cold-to-hot colors, which tell the level;
+   * - `panel`, the color of its group's panel, makes its label dark or light.
+   */
+  static colorStyle(type, own, inherited, panel) {
+    const style = {};
+    if (panel) style.labelcolor = (0,_utils__WEBPACK_IMPORTED_MODULE_15__.textColorOn)(panel);
+    const isBargraph = type === "hbargraph" || type === "vbargraph";
+    const accent = own || (inherited && !isBargraph ? (0,_utils__WEBPACK_IMPORTED_MODULE_15__.shadeOf)(inherited) : null);
+    if (!accent) return style;
+    const color = (0,_utils__WEBPACK_IMPORTED_MODULE_15__.toCSSColor)(accent);
+    if (type === "hslider" || type === "vslider") style.sliderbgoncolor = color;
+    else if (type === "knob") style.knoboncolor = color;
+    else if (type === "button" || type === "checkbox") {
+      style.bgoncolor = color;
+      style.borderoncolor = color;
+      style.textoncolor = (0,_utils__WEBPACK_IMPORTED_MODULE_15__.textColorOn)(accent);
+    } else if (type === "nentry" || type === "menu" || type === "radio") style.bordercolor = color;
+    else if (isBargraph) {
+      style.coldcolor = color;
+      style.warmcolor = color;
+      style.hotcolor = color;
+    }
+    return style;
+  }
+  /**
+   * Make the component of a layout item. `color` and `panel` are those of the group that holds it.
+   */
+  static getComponent(item, emitter, grid, color, panel) {
     const type = _layout_Layout__WEBPACK_IMPORTED_MODULE_14__["default"].predictType(item);
     if (type.endsWith("group")) {
-      const { label: label2, items, type: type2, layout: layout2 } = item;
+      const { label: label2, items, type: type2, layout: layout2, meta } = item;
+      const own = (0,_utils__WEBPACK_IMPORTED_MODULE_15__.parseColor)(this.parseMeta(meta).metaObject.color);
       const props2 = {
         label: label2,
         type: type2,
         items,
-        style: {
+        color: own || color,
+        panel: own || void 0,
+        style: __spreadValues({
           grid,
           width: layout2.width,
           height: layout2.height,
           left: layout2.offsetLeft,
           top: layout2.offsetTop,
-          labelcolor: "rgba(255, 255, 255, 0.7)"
-        },
+          labelcolor: own ? (0,_utils__WEBPACK_IMPORTED_MODULE_15__.textColorOn)(own) : "rgba(255, 255, 255, 0.7)"
+        }, own ? { bgcolor: (0,_utils__WEBPACK_IMPORTED_MODULE_15__.toCSSColor)(own) } : {}),
         emitter
       };
       return new Group(props2);
@@ -1070,13 +1108,13 @@ class Group extends _AbstractComponent__WEBPACK_IMPORTED_MODULE_0__["default"] {
       scale: scale || "linear",
       emitter,
       enums,
-      style: {
+      style: __spreadValues({
         grid,
         width: layout.width,
         height: layout.height,
         left: layout.offsetLeft,
         top: layout.offsetTop
-      },
+      }, this.colorStyle(type, (0,_utils__WEBPACK_IMPORTED_MODULE_15__.parseColor)(metaObject.color), color, panel)),
       type: "float",
       min: isFinite(min) ? min : 0,
       max: isFinite(max) ? max : 1,
@@ -2673,10 +2711,15 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */   fillRoundedRect: () => (/* binding */ fillRoundedRect),
 /* harmony export */   iNormExp: () => (/* binding */ iNormExp),
 /* harmony export */   iNormLog: () => (/* binding */ iNormLog),
+/* harmony export */   luminance: () => (/* binding */ luminance),
 /* harmony export */   normExp: () => (/* binding */ normExp),
 /* harmony export */   normLog: () => (/* binding */ normLog),
 /* harmony export */   normalize: () => (/* binding */ normalize),
+/* harmony export */   parseColor: () => (/* binding */ parseColor),
 /* harmony export */   roundedRect: () => (/* binding */ roundedRect),
+/* harmony export */   shadeOf: () => (/* binding */ shadeOf),
+/* harmony export */   textColorOn: () => (/* binding */ textColorOn),
+/* harmony export */   toCSSColor: () => (/* binding */ toCSSColor),
 /* harmony export */   toMIDI: () => (/* binding */ toMIDI),
 /* harmony export */   toRad: () => (/* binding */ toRad)
 /* harmony export */ });
@@ -2755,6 +2798,31 @@ const fillRoundedRect = (ctx, x, y, width, height, radius) => {
   ctx.quadraticCurveTo(x, y, x + radii[0], y);
   ctx.closePath();
   ctx.fill();
+};
+const parseColor = (value) => {
+  if (typeof value !== "string") return null;
+  const text = value.trim();
+  const hex = text.match(/^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i);
+  if (hex) return [parseInt(hex[1], 16), parseInt(hex[2], 16), parseInt(hex[3], 16)];
+  const components = text.split(/\s+/);
+  if (components.length !== 3 || !components.every((c) => /^\d+$/.test(c))) return null;
+  return components.map((c) => Math.min(255, +c));
+};
+const toCSSColor = ([r, g, b]) => `rgb(${r}, ${g}, ${b})`;
+const luminance = (rgb) => {
+  const [r, g, b] = rgb.map((c) => {
+    const x = c / 255;
+    return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+const lightLuminance = 0.35;
+const textColorOn = (rgb) => luminance(rgb) > lightLuminance ? "rgba(18, 18, 18, 0.85)" : "rgba(255, 255, 255, 0.85)";
+const shadeOf = (rgb) => {
+  const light = luminance(rgb) > lightLuminance;
+  const target = light ? 0 : 255;
+  const amount = light ? 0.45 : 0.55;
+  return rgb.map((c) => Math.round(c + (target - c) * amount));
 };
 
 
